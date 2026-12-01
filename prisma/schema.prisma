@@ -282,8 +282,8 @@ model PlaybackEvent {
   deviceId String
   device   Device @relation(fields: [deviceId], references: [id])
 
-  campaignId String
-  campaign   Campaign @relation(fields: [campaignId], references: [id])
+  campaignId String?
+  campaign   Campaign? @relation(fields: [campaignId], references: [id])
 
   playlistId String?
   playlist   Playlist? @relation(fields: [playlistId], references: [id])
