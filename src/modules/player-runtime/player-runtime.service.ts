@@ -148,6 +148,22 @@ export class PlayerRuntimeService {
     // Store playback events
     if (playbackEvents.length) {
       try {
+        console.log('[SYNC DEBUG] Playback campaign IDs:', [
+          ...new Set(playbackEvents.map((event) => event.campaignId)),
+        ]);
+        console.log(
+          '[SYNC DEBUG] Invalid-looking campaign IDs:',
+          playbackEvents
+            .filter(
+              (event) => !event.campaignId || event.campaignId === 'UNKNOWN',
+            )
+            .map((event) => ({
+              campaignId: event.campaignId,
+              playlistId: event.playlistId,
+              playlistItemId: event.playlistItemId,
+              playedAt: event.playedAt,
+            })),
+        );
         await this.prisma.playbackEvent.createMany({
           data: playbackEvents.map((event) => ({
             deviceId: device.id,
