@@ -607,42 +607,39 @@ model PlaybackDeployment {
   @@unique([deviceId, playlistManifestId])
 }
 
+
 model DeviceLog {
   id String @id @default(uuid())
 
   deviceId String
-
   device Device @relation(fields: [deviceId], references: [id])
 
-  latitude Decimal @db.Decimal(10, 7)
-
-  longitude Decimal @db.Decimal(10, 7)
+  latitude Decimal? @db.Decimal(10, 7)
+  longitude Decimal? @db.Decimal(10, 7)
 
   playlistVersion String?
-
   playlistId String?
-
   campaignId String?
 
   currentlyPlaying String?
 
   batteryLevel Int?
+  isCharging Boolean?
+  batteryTemperature Float?
 
-  networkStrength Int?
-
+  networkStrength Float?
   isOnline Boolean
 
   playlist Playlist? @relation(fields: [playlistId], references: [id])
-
   campaign Campaign? @relation(fields: [campaignId], references: [id])
 
   timestamp DateTime
-
   createdAt DateTime @default(now())
 
   @@index([deviceId])
   @@index([timestamp])
 }
+
 
 model DriverActivity {
   id String @id @default(uuid())

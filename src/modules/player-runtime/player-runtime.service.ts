@@ -112,16 +112,20 @@ export class PlayerRuntimeService {
         data: telemetryLogs.map((log) => ({
           deviceId: device.id,
 
-          latitude: log.latitude,
-          longitude: log.longitude,
+          latitude: log.latitude ?? null,
+          longitude: log.longitude ?? null,
 
-          playlistVersion: log.playlistVersion,
+          playlistVersion: log.playlistVersion ?? null,
+          playlistId: log.playlistId ?? null,
+          campaignId: log.campaignId ?? null,
 
-          currentlyPlaying: log.currentlyPlaying,
+          currentlyPlaying: log.currentlyPlaying ?? null,
 
-          batteryLevel: log.batteryLevel,
+          batteryLevel: log.batteryLevel ?? null,
+          isCharging: log.isCharging ?? null,
+          batteryTemperature: log.batteryTemperature ?? null,
 
-          networkStrength: log.networkStrength,
+          networkStrength: log.networkStrength ?? null,
 
           isOnline: log.isOnline,
 

@@ -1,5 +1,7 @@
+
 import {
   IsBoolean,
+  IsInt,
   IsNumber,
   IsOptional,
   IsString,
@@ -7,27 +9,45 @@ import {
 
 export class CreateTelemetryDto {
 
+  @IsOptional()
   @IsNumber()
-  latitude!: number;
+  latitude?: number | null;
 
+  @IsOptional()
   @IsNumber()
-  longitude!: number;
+  longitude?: number | null;
 
   @IsOptional()
   @IsString()
-  playlistVersion?: string;
+  playlistVersion?: string | null;
 
   @IsOptional()
   @IsString()
-  currentlyPlaying?: string;
+  playlistId?: string | null;
+
+  @IsOptional()
+  @IsString()
+  campaignId?: string | null;
+
+  @IsOptional()
+  @IsString()
+  currentlyPlaying?: string | null;
+
+  @IsOptional()
+  @IsInt()
+  batteryLevel?: number | null;
+
+  @IsOptional()
+  @IsBoolean()
+  isCharging?: boolean | null;
 
   @IsOptional()
   @IsNumber()
-  batteryLevel?: number;
+  batteryTemperature?: number | null;
 
   @IsOptional()
   @IsNumber()
-  networkStrength?: number;
+  networkStrength?: number | null;
 
   @IsBoolean()
   isOnline!: boolean;

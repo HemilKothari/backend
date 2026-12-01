@@ -1,0 +1,6 @@
+-- AlterTable
+ALTER TABLE "DeviceLog" ADD COLUMN     "batteryTemperature" DOUBLE PRECISION,
+ADD COLUMN     "isCharging" BOOLEAN,
+ALTER COLUMN "latitude" DROP NOT NULL,
+ALTER COLUMN "longitude" DROP NOT NULL,
+ALTER COLUMN "networkStrength" SET DATA TYPE DOUBLE PRECISION;
