@@ -76,51 +76,70 @@ export class TelemetryService {
     const telemetryLogs = dto.telemetryLogs ?? [];
     const playbackEvents = dto.playbackEvents ?? [];
 
+    // Store telemetry logs
     if (telemetryLogs.length) {
-      await this.prisma.deviceLog.createMany({
-        data: telemetryLogs.map((log) => ({
+      try {
+        await this.prisma.deviceLog.createMany({
+          data: telemetryLogs.map((log) => ({
+            deviceId: device.id,
+
+            latitude: log.latitude ?? null,
+            longitude: log.longitude ?? null,
+
+            playlistVersion: log.playlistVersion ?? null,
+            playlistId: log.playlistId ?? null,
+            campaignId: log.campaignId ?? null,
+
+            currentlyPlaying: log.currentlyPlaying ?? null,
+
+            batteryLevel: log.batteryLevel ?? null,
+            isCharging: log.isCharging ?? null,
+            batteryTemperature: log.batteryTemperature ?? null,
+
+            networkStrength: log.networkStrength ?? null,
+
+            isOnline: log.isOnline,
+
+            timestamp: new Date(log.timestamp),
+          })),
+        });
+      } catch (error) {
+        console.error('[TelemetryService] TELEMETRY INSERT FAILED', {
           deviceId: device.id,
+          batchSize: telemetryLogs.length,
+          error,
+        });
 
-          latitude: log.latitude ?? null,
-          longitude: log.longitude ?? null,
-
-          playlistVersion: log.playlistVersion ?? null,
-          playlistId: log.playlistId ?? null,
-          campaignId: log.campaignId ?? null,
-
-          currentlyPlaying: log.currentlyPlaying ?? null,
-
-          batteryLevel: log.batteryLevel ?? null,
-          isCharging: log.isCharging ?? null,
-          batteryTemperature: log.batteryTemperature ?? null,
-
-          networkStrength: log.networkStrength ?? null,
-
-          isOnline: log.isOnline,
-
-          timestamp: new Date(log.timestamp),
-        })),
-      });
+        throw error;
+      }
     }
 
+    // Store playback events
     if (playbackEvents.length) {
-      await this.prisma.playbackEvent.createMany({
-        data: playbackEvents.map((event) => ({
+      try {
+        await this.prisma.playbackEvent.createMany({
+          data: playbackEvents.map((event) => ({
+            deviceId: device.id,
+
+            campaignId: event.campaignId,
+            playlistId: event.playlistId ?? null,
+            playlistItemId: event.playlistItemId ?? null,
+
+            playedAt: new Date(event.playedAt),
+
+            latitude: event.latitude,
+            longitude: event.longitude,
+          })),
+        });
+      } catch (error) {
+        console.error('[TelemetryService] PLAYBACK INSERT FAILED', {
           deviceId: device.id,
+          batchSize: playbackEvents.length,
+          error,
+        });
 
-          campaignId: event.campaignId,
-
-          playlistId: event.playlistId ?? null,
-
-          playlistItemId: event.playlistItemId ?? null,
-
-          playedAt: new Date(event.playedAt),
-
-          latitude: event.latitude,
-
-          longitude: event.longitude,
-        })),
-      });
+        throw error;
+      }
     }
 
     const now = new Date();
