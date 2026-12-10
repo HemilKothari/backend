@@ -17,7 +17,6 @@ import { hashProvisioningToken } from 'src/common/utils/provisioning-token.util'
 import { HeartbeatDto } from './dto/heartbeat.dto';
 import { ManifestAckDto } from './dto/manifest-ack.dto';
 import { CreateSyncDto } from '../telemetry/dto/create-sync.dto';
-import { DeviceLiveService } from '../device-live/device-live.service';
 import { DriverActivityGeneratorService } from '../driver-activity/driver-activity-generator.service';
 import { AuditAction } from '../audit/audit.types';
 import { STORAGE_PROVIDER } from 'src/modules/storage/constants';
@@ -29,8 +28,6 @@ export class PlayerRuntimeService {
     private readonly prisma: PrismaService,
 
     private readonly driverActivityGeneratorService: DriverActivityGeneratorService,
-
-    private readonly deviceLiveService: DeviceLiveService,
 
     @Inject(STORAGE_PROVIDER)
     private readonly storage: StorageProvider,
@@ -217,9 +214,6 @@ export class PlayerRuntimeService {
         })),
       );
     }
-
-    // Push the fresh state to any open admin dashboards (best effort).
-    void this.deviceLiveService.publishDevice(device.id);
 
     return {
       success: true,

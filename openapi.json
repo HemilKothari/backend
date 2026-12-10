@@ -15,20 +15,6 @@
         ]
       }
     },
-    "/health": {
-      "get": {
-        "operationId": "AppController_getHealth",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "App"
-        ]
-      }
-    },
     "/advertisers": {
       "post": {
         "operationId": "AdvertisersController_create",
@@ -74,7 +60,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RegisterAdvertiserDto"
+                "$ref": "#/components/schemas/CreateAdvertiserDto"
               }
             }
           }
@@ -940,34 +926,6 @@
         ]
       }
     },
-    "/device-live/snapshot": {
-      "get": {
-        "operationId": "DeviceLiveController_snapshot",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "DeviceLive"
-        ]
-      }
-    },
-    "/device-live/stream": {
-      "get": {
-        "operationId": "DeviceLiveController_stream",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "DeviceLive"
-        ]
-      }
-    },
     "/drivers": {
       "post": {
         "operationId": "DriversController_create",
@@ -1265,6 +1223,29 @@
         ],
         "responses": {
           "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "DeviceProvision"
+        ]
+      }
+    },
+    "/device-provision/{id}/activate": {
+      "post": {
+        "operationId": "DeviceProvisionController_activate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
             "description": ""
           }
         },
@@ -1575,6 +1556,30 @@
         ]
       }
     },
+    "/media-assets/upload": {
+      "post": {
+        "operationId": "MediaAssetsController_upload",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMediaAssetDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "MediaAssets"
+        ]
+      }
+    },
     "/media-assets/upload/initiate": {
       "post": {
         "operationId": "MediaAssetsController_initiateUpload",
@@ -1613,20 +1618,6 @@
             }
           }
         },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "MediaAssets"
-        ]
-      }
-    },
-    "/media-assets/storage-cleanup/retry": {
-      "post": {
-        "operationId": "MediaAssetsController_retryPendingStorageCleanup",
-        "parameters": [],
         "responses": {
           "201": {
             "description": ""
@@ -1713,85 +1704,6 @@
       },
       "delete": {
         "operationId": "MediaAssetsController_remove",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DeleteMediaAssetDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "MediaAssets"
-        ]
-      }
-    },
-    "/media-assets/{id}/deactivate": {
-      "patch": {
-        "operationId": "MediaAssetsController_deactivate",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "MediaAssets"
-        ]
-      }
-    },
-    "/media-assets/{id}/activate": {
-      "patch": {
-        "operationId": "MediaAssetsController_activate",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "MediaAssets"
-        ]
-      }
-    },
-    "/media-assets/{id}/house-ad": {
-      "patch": {
-        "operationId": "MediaAssetsController_markAsHouseAd",
         "parameters": [
           {
             "name": "id",
@@ -2107,43 +2019,6 @@
           "contactName": {
             "type": "string",
             "example": "Hemil Kothari"
-          },
-          "name": {
-            "type": "string",
-            "example": "Hemil Kothari"
-          },
-          "email": {
-            "type": "string",
-            "example": "hemil@example.com"
-          },
-          "phone": {
-            "type": "string",
-            "example": "9876543210"
-          },
-          "password": {
-            "type": "string",
-            "example": "StrongPassword123!"
-          }
-        },
-        "required": [
-          "companyName",
-          "contactName",
-          "name",
-          "email",
-          "phone",
-          "password"
-        ]
-      },
-      "RegisterAdvertiserDto": {
-        "type": "object",
-        "properties": {
-          "companyName": {
-            "type": "string",
-            "example": "AdOnTheGo"
-          },
-          "contactName": {
-            "type": "string",
-            "example": "Hemil Kothari"
           }
         },
         "required": [
@@ -2207,7 +2082,16 @@
       },
       "CreateDeviceDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "serialNumber": {
+            "type": "string",
+            "example": "HW-SN-123456"
+          },
+          "simNumber": {
+            "type": "string",
+            "example": "919876543210"
+          }
+        }
       },
       "UpdateDeviceDto": {
         "type": "object",
@@ -2277,15 +2161,21 @@
         "type": "object",
         "properties": {}
       },
+      "CreateMediaAssetDto": {
+        "type": "object",
+        "properties": {
+          "imageDuration": {
+            "type": "number",
+            "description": "Duration in seconds for images only",
+            "example": 10
+          }
+        }
+      },
       "InitiateMediaUploadDto": {
         "type": "object",
         "properties": {}
       },
       "CompleteMediaUploadDto": {
-        "type": "object",
-        "properties": {}
-      },
-      "DeleteMediaAssetDto": {
         "type": "object",
         "properties": {}
       },

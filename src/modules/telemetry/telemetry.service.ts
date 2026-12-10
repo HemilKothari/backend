@@ -5,7 +5,6 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { CreateTelemetryBatchDto } from './dto/create-telemetry-batch.dto';
 import { CreateSyncDto } from './dto/create-sync.dto';
 import { DriverActivityGeneratorService } from '../driver-activity/driver-activity-generator.service';
-import { DeviceLiveService } from '../device-live/device-live.service';
 import { AuthenticatedDevice } from '../player-runtime/interfaces/authenticated-device.interface';
 
 @Injectable()
@@ -13,7 +12,6 @@ export class TelemetryService {
   constructor(
     private prisma: PrismaService,
     private driverActivityGeneratorService: DriverActivityGeneratorService,
-    private deviceLiveService: DeviceLiveService,
   ) {}
 
   async getLatest() {
@@ -163,9 +161,6 @@ export class TelemetryService {
         timestamp: new Date(log.timestamp),
       })),
     );
-
-    // Push the fresh state to any open admin dashboards (best effort).
-    void this.deviceLiveService.publishDevice(device.id);
 
     return {
       success: true,
