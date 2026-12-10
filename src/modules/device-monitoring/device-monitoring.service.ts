@@ -41,12 +41,100 @@ export interface DeviceDashboardItem {
     playlistId: string | null;
     campaignId: string | null;
   } | null;
+  location: {
+    timestamp: Date;
+    latitude: number;
+    longitude: number;
+    address: string | null;
+  } | null;
   playbackCountToday: number;
 }
 
 @Injectable()
 export class DeviceMonitoringService {
   private readonly updates = new Subject<{ data: Record<string, unknown> }>();
+
+  private readonly geocodeCache = new Map<
+    string,
+    { address: string | null; expiresAt: number }
+  >();
+
+  private geocodeQueue: Promise<void> = Promise.resolve();
+  private lastGeocodeAt = 0;
+
+  private async reverseGeocode(
+    latitude: number,
+    longitude: number,
+  ): Promise<string | null> {
+    // Round coordinates to approximately 100-metre precision.
+    const cacheKey = `${latitude.toFixed(3)},${longitude.toFixed(3)}`;
+
+    const cached = this.geocodeCache.get(cacheKey);
+
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.address;
+    }
+
+    const request = this.geocodeQueue.then(async () => {
+      const existing = this.geocodeCache.get(cacheKey);
+
+      if (existing && existing.expiresAt > Date.now()) {
+        return existing.address;
+      }
+
+      // Respect the public Nominatim service's one-request-per-second policy.
+      const wait = Math.max(0, 1100 - (Date.now() - this.lastGeocodeAt));
+
+      if (wait > 0) {
+        await new Promise((resolve) => setTimeout(resolve, wait));
+      }
+
+      this.lastGeocodeAt = Date.now();
+
+      try {
+        const url = new URL('https://nominatim.openstreetmap.org/reverse');
+
+        url.searchParams.set('format', 'jsonv2');
+        url.searchParams.set('lat', String(latitude));
+        url.searchParams.set('lon', String(longitude));
+        url.searchParams.set('zoom', '16');
+
+        const response = await fetch(url, {
+          headers: {
+            'User-Agent': 'AdOnTheGo/1.0',
+          },
+          signal: AbortSignal.timeout(5000),
+        });
+
+        if (!response.ok) {
+          throw new Error(`Geocoding failed: ${response.status}`);
+        }
+
+        const result = (await response.json()) as {
+          display_name?: string;
+        };
+
+        const address = result.display_name ?? null;
+
+        this.geocodeCache.set(cacheKey, {
+          address,
+          expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000,
+        });
+
+        return address;
+      } catch (error) {
+        console.error('[DeviceMonitoring] Reverse geocoding failed:', error);
+        return null;
+      }
+    });
+
+    this.geocodeQueue = request.then(
+      () => undefined,
+      () => undefined,
+    );
+
+    return request;
+  }
 
   constructor(private readonly prisma: PrismaService) {}
 
@@ -111,6 +199,29 @@ export class DeviceMonitoringService {
       },
     });
 
+    // Get the latest record containing valid GPS coordinates for each device.
+    const gpsLogs = await this.prisma.deviceLog.findMany({
+      where: {
+        deviceId: {
+          in: devices.map((device) => device.id),
+        },
+        latitude: { not: null },
+        longitude: { not: null },
+      },
+      orderBy: {
+        timestamp: 'desc',
+      },
+      distinct: ['deviceId'],
+      select: {
+        deviceId: true,
+        timestamp: true,
+        latitude: true,
+        longitude: true,
+      },
+    });
+
+    const gpsByDevice = new Map(gpsLogs.map((log) => [log.deviceId, log]));
+
     const playbackCounts = await this.prisma.playbackEvent.groupBy({
       by: ['deviceId'],
       where: { playedAt: { gte: today } },
@@ -120,36 +231,61 @@ export class DeviceMonitoringService {
       playbackCounts.map((item) => [item.deviceId, item._count._all]),
     );
 
-    const items: DeviceDashboardItem[] = devices.map((device) => {
-      const telemetry = device.logs[0] ?? null;
-      const age = telemetry ? now - telemetry.timestamp.getTime() : null;
-      let status: DashboardStatus;
+    const items: DeviceDashboardItem[] = await Promise.all(
+      devices.map(async (device) => {
+        const telemetry = device.logs[0] ?? null;
+        const age = telemetry ? now - telemetry.timestamp.getTime() : null;
+        let status: DashboardStatus;
 
-      if (device.status === DeviceStatus.PENDING) status = 'PENDING';
-      else if (device.status === DeviceStatus.MAINTENANCE) status = 'MAINTENANCE';
-      else if (device.status === DeviceStatus.DECOMMISSIONED) status = 'DECOMMISSIONED';
-      else if (!telemetry) status = 'NEVER_REPORTED';
-      else if (age !== null && age > TELEMETRY_FRESHNESS_MS) status = 'STALE';
-      else status = telemetry.isOnline ? 'ACTIVE' : 'OFFLINE';
+        if (device.status === DeviceStatus.PENDING) status = 'PENDING';
+        else if (device.status === DeviceStatus.MAINTENANCE)
+          status = 'MAINTENANCE';
+        else if (device.status === DeviceStatus.DECOMMISSIONED)
+          status = 'DECOMMISSIONED';
+        else if (!telemetry) status = 'NEVER_REPORTED';
+        else if (age !== null && age > TELEMETRY_FRESHNESS_MS) status = 'STALE';
+        else status = telemetry.isOnline ? 'ACTIVE' : 'OFFLINE';
 
-      return {
-        id: device.id,
-        deviceCode: device.deviceCode,
-        serialNumber: device.serialNumber,
-        simNumber: device.simNumber,
-        status,
-        registeredStatus: device.status,
-        createdAt: device.createdAt,
-        lastSeen: device.lastSeen,
-        lastTelemetryAt: telemetry?.timestamp ?? device.lastTelemetryAt,
-        playlistVersion: device.playlistVersion,
-        rickshaw: device.rickshaw,
-        telemetry,
-        playbackCountToday: playbackCountByDevice.get(device.id) ?? 0,
-      };
-    });
+        const gps = gpsByDevice.get(device.id);
 
-    const count = (status: DashboardStatus) => items.filter((item) => item.status === status).length;
+        const latitude = gps?.latitude != null ? Number(gps.latitude) : null;
+
+        const longitude = gps?.longitude != null ? Number(gps.longitude) : null;
+
+        const address =
+          latitude !== null && longitude !== null
+            ? await this.reverseGeocode(latitude, longitude)
+            : null;
+
+        return {
+          id: device.id,
+          deviceCode: device.deviceCode,
+          serialNumber: device.serialNumber,
+          simNumber: device.simNumber,
+          status,
+          registeredStatus: device.status,
+          createdAt: device.createdAt,
+          lastSeen: device.lastSeen,
+          lastTelemetryAt: telemetry?.timestamp ?? device.lastTelemetryAt,
+          playlistVersion: device.playlistVersion,
+          rickshaw: device.rickshaw,
+          telemetry,
+          playbackCountToday: playbackCountByDevice.get(device.id) ?? 0,
+          location:
+            gps && latitude !== null && longitude !== null
+              ? {
+                  timestamp: gps.timestamp,
+                  latitude,
+                  longitude,
+                  address,
+                }
+              : null,
+        };
+      }),
+    );
+
+    const count = (status: DashboardStatus) =>
+      items.filter((item) => item.status === status).length;
 
     return {
       generatedAt: new Date().toISOString(),
