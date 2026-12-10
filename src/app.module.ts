@@ -25,6 +25,7 @@ import { PlayerRuntimeModule } from './modules/player-runtime/player-runtime.mod
 import { AuthModule } from './modules/auth/auth.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { StorageModule } from './modules/storage/storage.module';
+import { DeviceMonitoringModule } from './modules/device-monitoring/device-monitoring.module';
 
 @Module({
   imports: [
@@ -75,6 +76,7 @@ import { StorageModule } from './modules/storage/storage.module';
     AuthModule,
     AuditModule,
     StorageModule,
+    DeviceMonitoringModule,
   ],
   controllers: [AppController],
   providers: [

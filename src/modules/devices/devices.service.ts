@@ -5,6 +5,7 @@ import { CreateDeviceDto } from './dto/create-device.dto';
 import { UpdateDeviceDto } from './dto/update-device.dto';
 import { AuditService } from '../audit/audit.service';
 import { AuditAction } from '../audit/audit.types';
+import { DeviceMonitoringService } from '../device-monitoring/device-monitoring.service';
 import {
   generateProvisioningToken,
   hashProvisioningToken,
@@ -18,6 +19,7 @@ export class DevicesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditService: AuditService,
+    private readonly deviceMonitoringService: DeviceMonitoringService,
   ) {}
 
   async create(
@@ -181,6 +183,8 @@ export class DevicesService {
       };
     });
 
+    this.deviceMonitoringService.publishDeviceUpdate(result.device.id);
+
     return {
       success: true,
       device: result.device,
@@ -244,6 +248,7 @@ export class DevicesService {
       },
     });
 
+    this.deviceMonitoringService.publishDeviceUpdate(device.id);
     return device;
   }
 
@@ -264,6 +269,7 @@ export class DevicesService {
       entityId: device.id,
     });
 
+    this.deviceMonitoringService.publishDeviceUpdate(device.id);
     return device;
   }
 }

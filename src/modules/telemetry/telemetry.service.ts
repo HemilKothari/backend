@@ -6,12 +6,14 @@ import { CreateTelemetryBatchDto } from './dto/create-telemetry-batch.dto';
 import { CreateSyncDto } from './dto/create-sync.dto';
 import { DriverActivityGeneratorService } from '../driver-activity/driver-activity-generator.service';
 import { AuthenticatedDevice } from '../player-runtime/interfaces/authenticated-device.interface';
+import { DeviceMonitoringService } from '../device-monitoring/device-monitoring.service';
 
 @Injectable()
 export class TelemetryService {
   constructor(
     private prisma: PrismaService,
     private driverActivityGeneratorService: DriverActivityGeneratorService,
+    private readonly deviceMonitoringService: DeviceMonitoringService,
   ) {}
 
   async getLatest() {
@@ -21,7 +23,13 @@ export class TelemetryService {
         timestamp: 'desc',
       },
       include: {
-        device: true,
+        device: {
+          select: {
+            id: true,
+            deviceCode: true,
+            status: true,
+          },
+        },
       },
     });
   }
@@ -151,16 +159,18 @@ export class TelemetryService {
 
       data: {
         lastSeen: now,
+        ...(telemetryLogs.length ? { lastTelemetryAt: now } : {}),
       },
     });
 
     await this.driverActivityGeneratorService.processTelemetryBatch(
       device.id,
-
-      telemetryLogs.map((log) => ({
-        timestamp: new Date(log.timestamp),
-      })),
+      telemetryLogs.map((log) => ({ timestamp: new Date(log.timestamp) })),
     );
+
+    if (telemetryLogs.length || playbackEvents.length) {
+      this.deviceMonitoringService.publishDeviceUpdate(device.id);
+    }
 
     return {
       success: true,
