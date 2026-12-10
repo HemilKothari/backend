@@ -161,6 +161,10 @@ export class DeviceMonitoringService {
     today.setHours(0, 0, 0, 0);
 
     const devices = await this.prisma.device.findMany({
+      where: {
+        deviceCode: { not: null },
+        status: { not: DeviceStatus.PENDING },
+      },
       orderBy: { createdAt: 'desc' },
       select: {
         id: true,
