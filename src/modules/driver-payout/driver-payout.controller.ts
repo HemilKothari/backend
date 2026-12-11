@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   Param,
   Patch,
@@ -26,6 +27,17 @@ export class DriverPayoutController {
   constructor(
     private readonly driverPayoutService: DriverPayoutService,
   ) {}
+
+  // Drivers can only read payout records linked to their own driver profile.
+  @Get('my')
+  @Roles(UserRole.DRIVER)
+  findMine(@CurrentUser() user: AuthenticatedUser) {
+    if (!user.driverId) {
+      throw new ForbiddenException('This account is not linked to a driver profile.');
+    }
+
+    return this.driverPayoutService.findByDriver(user.driverId);
+  }
 
   @Get()
   @Roles(

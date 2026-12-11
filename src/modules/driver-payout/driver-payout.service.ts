@@ -183,6 +183,28 @@ export class DriverPayoutService {
     return payoutRecord;
   }
 
+  async findByDriver(driverId: string) {
+    return this.prisma.driverPayout.findMany({
+      where: {
+        driverId,
+      },
+      include: {
+        rickshaw: {
+          select: {
+            id: true,
+            registrationNumber: true,
+            vehicleType: true,
+          },
+        },
+      },
+      orderBy: [
+        { year: 'desc' },
+        { month: 'desc' },
+        { createdAt: 'desc' },
+      ],
+    });
+  }
+
   async findAll() {
     return this.prisma.driverPayout.findMany({
       include: {
