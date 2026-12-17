@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { DeviceStatus, Prisma } from '@prisma/client';
 import { Observable, Subject, interval, merge } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -305,6 +305,85 @@ export class DeviceMonitoringService {
         decommissioned: count('DECOMMISSIONED'),
       },
       devices: items,
+    };
+  }
+
+  async getDeviceRoute(deviceId: string, date: string) {
+    const device = await this.prisma.device.findUnique({
+      where: { id: deviceId },
+      select: { id: true },
+    });
+
+    if (!device) return null;
+
+    // Require a valid calendar date in YYYY-MM-DD format.
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) {
+      throw new BadRequestException(
+        'A valid date in YYYY-MM-DD format is required.',
+      );
+    }
+
+    const [year, month, day] = date.split('-').map(Number);
+
+    const checkDate = new Date(Date.UTC(year, month - 1, day));
+
+    if (
+      checkDate.getUTCFullYear() !== year ||
+      checkDate.getUTCMonth() !== month - 1 ||
+      checkDate.getUTCDate() !== day
+    ) {
+      throw new BadRequestException('Invalid calendar date.');
+    }
+
+    // Convert IST midnight to UTC.
+    const IST_OFFSET_MINUTES = 330;
+
+    const startTime = new Date(
+      Date.UTC(year, month - 1, day) - IST_OFFSET_MINUTES * 60 * 1000,
+    );
+
+    const endTime = new Date(startTime.getTime() + 24 * 60 * 60 * 1000);
+
+    const logs = await this.prisma.deviceLog.findMany({
+      where: {
+        deviceId,
+        timestamp: {
+          gte: startTime,
+          lt: endTime,
+        },
+        latitude: { not: null },
+        longitude: { not: null },
+      },
+      orderBy: {
+        timestamp: 'asc',
+      },
+      select: {
+        latitude: true,
+        longitude: true,
+        timestamp: true,
+      },
+    });
+
+    const points = logs
+      .map((log) => ({
+        latitude: Number(log.latitude),
+        longitude: Number(log.longitude),
+        timestamp: log.timestamp.toISOString(),
+      }))
+      .filter(
+        (point) =>
+          Number.isFinite(point.latitude) &&
+          Number.isFinite(point.longitude) &&
+          Math.abs(point.latitude) <= 90 &&
+          Math.abs(point.longitude) <= 180,
+      );
+
+    return {
+      deviceId,
+      date,
+      timezone: 'Asia/Kolkata',
+      totalPoints: points.length,
+      points,
     };
   }
 

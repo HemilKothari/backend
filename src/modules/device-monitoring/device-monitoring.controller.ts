@@ -1,4 +1,13 @@
-import { Controller, Get, Header, NotFoundException, Param, Sse, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Header,
+  NotFoundException,
+  Query,
+  Param,
+  Sse,
+  UseGuards,
+} from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 import { Observable } from 'rxjs';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -22,6 +31,20 @@ export class DeviceMonitoringController {
     const history = await this.monitoringService.getDeviceHistory(deviceId);
     if (!history) throw new NotFoundException('Device not found.');
     return history;
+  }
+
+  @Get(':deviceId/route')
+  async getDeviceRoute(
+    @Param('deviceId') deviceId: string,
+    @Query('date') date: string,
+  ) {
+    const route = await this.monitoringService.getDeviceRoute(deviceId, date);
+
+    if (!route) {
+      throw new NotFoundException('Device not found.');
+    }
+
+    return route;
   }
 
   @Sse('events')
